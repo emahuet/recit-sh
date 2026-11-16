@@ -1,93 +1,86 @@
-# récit.sh MCP
+# récit.sh pour les agents de code
 
-Serveur MCP pour [récit.sh](https://récit.sh) — l'outil de user stories que tu n'as jamais besoin d'ouvrir.
+[récit.sh](https://recit.sh) est l'outil de user stories que vous n'avez jamais besoin d'ouvrir : votre agent de code les lit, les écrit et fait avancer leur statut au fil de la branche, de la pull request et du déploiement.
 
-## C'est quoi ?
+Ce dépôt contient ce qu'il faut pour brancher votre agent :
 
-récit.sh est un gestionnaire de user stories pensé pour les devs. Ce repo contient les prompts et la documentation pour utiliser récit.sh depuis ton IDE ou ton terminal via [MCP](https://modelcontextprotocol.io/).
+- la configuration du **serveur MCP** de récit.sh, qui donne les outils ;
+- le **skill** [`skills/recit-sh/SKILL.md`](skills/recit-sh/SKILL.md), qui donne la méthode. Sans lui, l'agent sait créer des stories ; avec lui, il les fait avancer tout seul.
 
-## Connexion
+## 1. Créer une clé API
 
-### Claude Desktop
+Connectez-vous sur [recit.sh](https://recit.sh), ouvrez les paramètres (l'engrenage en haut à droite), onglet **Clés API**, puis **Créer**. La clé commence par `usm_` et ne s'affiche qu'une fois.
 
-Ajoute dans `~/.config/claude/claude_desktop_config.json` :
-
-```json
-{
-  "mcpServers": {
-    "recit": {
-      "url": "https://mcp.récit.sh/sse"
-    }
-  }
-}
-```
-
-### Cursor
-
-Settings → MCP → Add Server :
-
-```json
-{
-  "mcpServers": {
-    "recit": {
-      "command": "npx",
-      "args": ["-y", "mcp-remote", "https://mcp.récit.sh/sse"]
-    }
-  }
-}
-```
+## 2. Brancher le serveur MCP
 
 ### Claude Code
 
 ```bash
-claude mcp add recit https://mcp.récit.sh/sse
+claude mcp add recit-sh https://recit.sh/mcp \
+  -t http --scope user \
+  -H "X-Api-Key: usm_votre_cle"
 ```
 
-## Authentification
+Vérifiez avec `claude mcp list` : la ligne `recit-sh` doit afficher `Connected`.
 
-Au premier appel, tu seras redirigé vers récit.sh pour autoriser la connexion OAuth. Tes tokens sont stockés localement.
+### Autres clients MCP (Cursor...)
 
-## Tools disponibles
+Le serveur parle MCP en HTTP (Streamable HTTP). Dans la configuration `mcpServers` de votre client :
 
-| Tool | Description |
-|------|-------------|
-| `list_projects` | Liste tes projets |
-| `list_stories` | Liste les stories d'un projet |
-| `get_story` | Détails d'une story |
-| `create_story` | Crée une nouvelle story |
-| `update_story` | Met à jour une story |
-| `update_story_status` | Change le statut |
-| `list_tags` | Liste les tags d'un projet |
-| `add_comment` | Ajoute un commentaire |
+```json
+{
+  "mcpServers": {
+    "recit-sh": {
+      "type": "http",
+      "url": "https://recit.sh/mcp",
+      "headers": {
+        "X-Api-Key": "usm_votre_cle"
+      }
+    }
+  }
+}
+```
 
-## Prompts
+## 3. Installer le skill (Claude Code)
 
-Le dossier [`/prompts`](./prompts) contient des instructions pour aider ton IA à mieux utiliser récit.sh :
+```bash
+mkdir -p ~/.claude/skills/recit-sh
+curl -fsSL https://raw.githubusercontent.com/emahuet/recit-sh/main/skills/recit-sh/SKILL.md \
+  -o ~/.claude/skills/recit-sh/SKILL.md
+```
 
-- [`story-creation.md`](./prompts/story-creation.md) — Guide pour créer des stories complètes
-- [`workflow.md`](./prompts/workflow.md) — Bonnes pratiques de workflow
-- [`coding-integration.md`](./prompts/coding-integration.md) — Lier code et stories
+Pour un autre agent, recopiez le contenu du skill dans ses instructions (`AGENTS.md`, règles du projet...).
 
-Tu peux copier ces prompts dans tes instructions custom ou t'en inspirer.
+## Ce que fait le skill
+
+| Événement | Statut de l'US |
+|---|---|
+| Création de la branche | `IN_PROGRESS` |
+| Ouverture de la pull request | `REVIEW` |
+| Merge, après votre relecture | `DONE` |
+| Déploiement en préproduction | `VALIDATION` |
+| Déploiement en production | `PROD` |
+
+La relecture et le merge restent entre vos mains : l'agent ne passe jamais une story en `DONE` sans vous.
+
+## Outils du serveur MCP
+
+| Outil | Rôle |
+|---|---|
+| `listProjects`, `createProject`, `updateProject` | Projets (archivage compris) |
+| `listTags`, `createTag` | Tags d'un projet |
+| `listStories`, `getStory`, `createStory`, `updateStory` | User stories |
+| `updateStoryStatus` | Seul moyen de changer un statut |
+| `listComments`, `addComment`, `deleteComment` | Commentaires, le journal de la story |
 
 ## Exemples
 
 ```
-> Liste mes stories en cours
-> Crée une story "Ajouter le dark mode" dans le projet frontend
-> Passe l'US-42 en review
-> Commente l'US-15 "En attente du retour design"
+> Quelles stories sont en cours sur ce projet ?
+> Écris les US pour l'export CSV des factures
+> Prends l'US-42
+> On déploie la v1.4.0 en prod
 ```
-
-## Liens
-
-- [récit.sh](https://récit.sh) — App web
-- [Documentation](https://récit.sh/docs) — Guide complet
-- [Changelog](https://récit.sh/changelog) — Nouveautés
-
-## Contribuer
-
-Les prompts sont communautaires ! Si tu as des suggestions pour améliorer l'utilisation de récit.sh avec Claude, Cursor ou autre, ouvre une PR.
 
 ## Licence
 
