@@ -5,7 +5,7 @@
 Ce dépôt contient ce qu'il faut pour brancher votre agent :
 
 - la configuration du **serveur MCP** de récit.sh, qui donne les outils ;
-- le **skill** [`skills/recit-sh/SKILL.md`](skills/recit-sh/SKILL.md), qui donne la méthode. Sans lui, l'agent sait créer des stories ; avec lui, il les fait avancer tout seul.
+- le **skill** [`SKILL.md`](SKILL.md), qui donne la méthode. Sans lui, l'agent sait créer des stories ; avec lui, il les fait avancer tout seul.
 
 ## 1. Créer une clé API
 
@@ -44,10 +44,10 @@ Le serveur parle MCP en HTTP (Streamable HTTP). Dans la configuration `mcpServer
 ## 3. Installer le skill (Claude Code)
 
 ```bash
-mkdir -p ~/.claude/skills/recit-sh
-curl -fsSL https://raw.githubusercontent.com/emahuet/recit-sh/main/skills/recit-sh/SKILL.md \
-  -o ~/.claude/skills/recit-sh/SKILL.md
+git clone https://github.com/emahuet/recit-sh.git ~/.claude/skills/recit-sh
 ```
+
+Pour le mettre à jour : `git -C ~/.claude/skills/recit-sh pull`.
 
 Pour un autre agent, recopiez le contenu du skill dans ses instructions (`AGENTS.md`, règles du projet...).
 
