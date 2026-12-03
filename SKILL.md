@@ -65,10 +65,54 @@ précisions ajoutées après coup, absentes des critères.
   - un commentaire demande-t-il quelque chose que le code ne fait pas ?
 - Rendre le résultat en liste : couvert, couvert sans test, non couvert. Un oubli se signale
   à l'utilisateur, il ne se corrige pas en silence.
-- Quand c'est possible, confier cette vérification à **un sous-agent neuf**, qui lit le diff
-  et l'US sans connaître le raisonnement de celui qui a codé.
 - Si un critère semble faux ou dépassé, proposer de mettre à jour l'US (`updateStory`) plutôt
   que de s'en écarter sans trace.
+
+### Un relecteur séparé
+
+Quand l'agent peut lancer des sous-agents, la vérification critère par critère revient à
+**un sous-agent neuf**, qui relit le diff sans connaître le raisonnement de celui qui a codé.
+Celui qui a écrit le code voit ce qu'il a voulu faire, pas ce qui est écrit.
+
+- **Ce qu'on lui donne** : le chemin du dépôt, la branche de base, l'US avec ses critères et
+  ses commentaires recopiés tels quels, et la consigne de vérifier chaque critère puis de
+  signaler les bugs réels qu'il croise, avec un scénario concret pour chacun.
+- **Ce qu'on ne lui donne pas** : le plan, les choix faits en route, ce qu'on pense avoir
+  couvert. Pas de « vérifie que X marche » qui oriente la lecture.
+- **Ce qu'on fait du retour** : le transmettre à l'utilisateur en entier. Un point contesté se
+  discute avec lui, il ne disparaît pas du compte rendu.
+- **Après chaque lot de corrections, une nouvelle relecture neuve** : le relecteur précédent
+  connaît déjà le code et relirait les corrections avec ses propres attentes.
+- Pour une PR minuscule (un libellé, une constante), la relecture se fait directement, et on
+  le dit.
+
+## Le circuit d'agents, pour une US de taille
+
+Pour une US qui demande plus qu'une retouche, le développement peut lui aussi passer par des
+agents neufs. La session principale garde le fil avec l'utilisateur et orchestre ; elle ne
+reçoit que les comptes rendus, donc son contexte reste léger.
+
+1. **Avec l'utilisateur** : l'US affinée dans récit.sh. Avant de la passer en `READY`, un
+   **agent challengeur** neuf la reçoit seule, sans la conversation qui l'a produite, et
+   cherche les trous : critère impossible à tester, cas limite oublié, mot ambigu ou employé
+   dans deux sens, dépendance non dite. Ses questions reviennent à l'utilisateur, qui tranche ;
+   l'US se met à jour (`updateStory`). Ensuite, un plan court écrit dans un fichier : choix techniques, fichiers touchés, hors périmètre, **contrat d'interface** (les
+   signatures que tests et code partagent) et contraintes du dépôt (lanceur de tests, ce que
+   la CI exécute, version des outils de la CI).
+2. **Agent de tests** : il ne reçoit que les critères et le contrat, écrit les tests avant le
+   code, et dit ce qui n'est pas testable.
+3. **Agent de dev, dans un worktree** sur la branche de l'US : il reçoit l'US, le plan et les
+   tests, fait passer les tests **sans les modifier** (un test qu'il juge faux se signale),
+   puis tout ce que la CI vérifie, en local. Quand l'écran compte, il vérifie le parcours
+   dans un vrai navigateur : des tests écrits depuis les critères vérifient les règles, pas
+   leur branchement dans l'interface.
+4. **Relecture** par un agent neuf, comme ci-dessus. Les corrections repartent vers l'agent de
+   dev, puis une nouvelle relecture neuve.
+5. **Commit, push, pull request**, CI suivie jusqu'au vert, compte rendu à l'utilisateur.
+   Merge seulement avec son accord.
+
+Le travail non committé du dossier de l'utilisateur n'est pas dans le worktree : le régler
+avant de lancer. Une retouche se fait directement, sans circuit.
 
 ## Lien avec le code
 
